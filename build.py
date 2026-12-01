@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
 """從 Wikidata（CC0）抽科技、產品、公司的多語名稱，產生 Utter 的公開術語詞包（未簽章）。
 
-用法：python3 Tools/term-pack/build.py --out <term-pack.json> [--min-sitelinks 20]
-只送 SPARQL 查詢（不含任何使用者資料）；依序送、帶 User-Agent、失敗退避（Wikimedia API 禮節）。
+用法：python3 build.py --out <term-pack.json> [--min-sitelinks 20]
+Wikidata 查詢依序送、失敗退避。另下載 Homebrew 軟體名稱與國教院資訊名詞，不傳使用者資料。
 """
+from public_sources import enrich
+
 import argparse, csv, io, json, re, sys, time, urllib.parse, urllib.request, datetime
 
 # P31 直接屬於這些類別的項目（Q 代碼 2026-11-05 由 Wikidata API 核對英文標籤）
@@ -66,9 +68,13 @@ def main():
         # 不放 Wikidata id：App 用不到
         "entries": [{"t": e["t"], "c": e["c"], "zh": e["zh"]} for e in items],
     }
+    enrich(pack, a.max)
+    payload = json.dumps(pack, ensure_ascii=False, separators=(",", ":"))
+    if len(payload.encode("utf-8")) > 2_000_000:
+        raise SystemExit("超過 App 的詞包大小上限，保留舊詞包")
     with open(a.out, "w", encoding="utf-8") as f:
-        json.dump(pack, f, ensure_ascii=False, separators=(",", ":"))
-    print(f"寫出 {len(items)} 條：{a.out}", file=sys.stderr)
+        f.write(payload)
+    print(f"寫出 {len(pack['entries'])} 條：{a.out}", file=sys.stderr)
 
 if __name__ == "__main__":
     main()

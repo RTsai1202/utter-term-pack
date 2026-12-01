@@ -15,10 +15,12 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install cryptography==43.0.3
-      - name: 產生詞包（Wikidata CC0）
+      - name: 產生詞包（Wikidata、Homebrew、國教院）
         run: python3 build.py --out new.json
       - name: 檢查
-        run: python3 check.py new.json term-pack.json
+        run: |
+          python3 check.py new.json term-pack.json
+          python3 check_sources.py new.json term-pack.json
       - name: 簽章並驗證
         env:
           TERM_PACK_KEY: ${{ secrets.TERM_PACK_KEY }}
